@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Beauty Wise — Interactive Presentation Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <!-- Reliable Client-Side QR Code Generator -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            rosePrimary: '#C45B7D',
+            roseHover: '#B04B6C',
+            petalPink: '#F6DCE4',
+            petalSoft: '#FDF2F5',
+            flowerPink: '#E57A9B',
+            charcoal: '#1E1E1E',
+            warmBg: '#F4EFEF',
+            cameraDark: '#231A1D',
+            cameraShelf: '#D2CBCD',
+          },
+          boxShadow: {
+            phone: '0 28px 70px -15px rgba(35, 26, 29, 0.22), 0 0 0 1px rgba(35, 26, 29, 0.06)',
+            sheet: '0 -10px 30px rgba(35, 26, 29, 0.08)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F4EFEF;
+      color: #1E1E1E;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Animated pink laser scan line */
+    @keyframes scanLaser {
+      0%, 100% {
+        top: 14%;
+        opacity: 0.9;
+      }
+      50% {
+        top: 84%;
+        opacity: 1;
+      }
+    }
+
+    .scan-laser {
+      animation: scanLaser 2.2s ease-in-out infinite;
+    }
+
+    /* Screen transition fade/slide */
+    @keyframes screenEnter {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .screen-animate {
+      animation: screenEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Typing dots animation */
+    @keyframes bounceDot {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    .typing-dot:nth-child(1) { animation: bounceDot 1.2s infinite ease-in-out 0s; }
+    .typing-dot:nth-child(2) { animation: bounceDot 1.2s infinite ease-in-out 0.18s; }
+    .typing-dot:nth-child(3) { animation: bounceDot 1.2s infinite ease-in-out 0.36s; }
+
+    /* Custom subtle scrollbar inside phone */
+    .phone-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .phone-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .phone-scroll::-webkit-scrollbar-thumb {
+      background: rgba(196, 91, 125, 0.22);
+      border-radius: 9999px;
+    }
+
+    /* Native Full-Screen App Mode on Mobile Phones (<= 520px) */
+    @media (max-width: 520px) {
+      body {
+        padding: 0 !important;
+        background-color: #FFFFFF !important;
+      }
+      #presenter-bar,
+      #step-caption,
+      #dynamic-island {
+        display: none !important;
+      }
+      #main-stage {
+        width: 100vw !important;
+        height: 100dvh !important;
+        margin: 0 !important;
+      }
+      #phone-frame {
+        max-width: 100% !important;
+        width: 100% !important;
+        height: 100dvh !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      #phone-viewport {
+        border-radius: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between py-4 px-3 sm:px-6">
+
+  <!-- Discreet Presenter Control Strip (Hidden automatically on mobile <= 520px) -->
+  <header id="presenter-bar" class="w-full max-w-6xl bg-white/90 backdrop-blur-md border border-[#E7DDE0] rounded-2xl px-4 py-2.5 shadow-sm mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#FDF2F5] border border-[#F6DCE4]">
+        <svg class="w-4 h-4 text-[#E57A9B]" viewBox="0 0 64 64" fill="none">
+          <g stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M32 32 C24 22, 24 8, 32 8 C40 8, 40 22, 32 32 Z" />
+            <path d="M32 32 C24 22, 24 8, 32 8 C40 8, 40 22, 32 32 Z" transform="rotate(72 32 32)" />
+            <path d="M32 32 C24 22, 24 8, 32 8 C40 8, 40 22, 32 32 Z" transform="rotate(144 32 32)" />
+            <path d="M32 32 C24 22, 24 8, 32 8 C40 8, 40 22, 32 32 Z" transform="rotate(216 32 32)" />
+            <path d="M32 32 C24 22, 24 8, 32 8 C40 8, 40 22, 32 32 Z" transform="rotate(288 32 32)" />
+          </g>
+        </svg>
+      </span>
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-wider text-[#9A8A8F] block leading-none">Live Pitch Demo</span>
+        <span class="text-sm font-semibold text-[#1E1E1E]">Beauty <span class="text-[#C45B7D]">Wise</span></span>
+      </div>
+    </div>
+
+    <!-- Step Switcher Pills -->
+    <nav aria-label="Demo steps" class="flex flex-wrap items-center gap-1.5" id="presenter-steps">
+    <!-- Product Selector, QR Modal Button & Reset -->
+    <div class="flex items-center gap-2">
+      <select id="product-switcher" onchange="switchProduct(this.value)" aria-label="Select Scanned Product" class="text-xs font-medium bg-[#F9F6F7] border border-[#E5D8DC] text-[#1E1E1E] rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-[#C45B7D]">
+        <option value="ceramide">Product: Ceramide barrier cream</option>
+        <option value="hyaluronic">Product: Hyaluronic hydrating serum</option>
+        <option value="niacinamide">Product: Niacinamide calming gel</option>
+      </select>
+      <button onclick="openQRModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#FDF2F5] hover:bg-[#F6DCE4] text-[#C45B7D] border border-[#F6DCE4] transition-colors shadow-2xs">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          <path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h3"></path>
+        </svg>
+        Show QR Code
+      </button>
+      <button onclick="resetDemo()" title="Reset demo to step 1" class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-[#7C6B70] hover:text-[#1E1E1E] hover:bg-[#F6DCE4]/40 transition-colors">
+        Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Presentation Stage -->
+  <main id="main-stage" class="flex-1 flex flex-col items-center justify-center w-full my-auto">
+
+    <!-- iPhone Device Frame -->
+    <div id="phone-frame" class="relative w-full max-w-[382px] h-[790px] bg-white rounded-[48px] p-[11px] shadow-phone border border-[#E8DFE2] flex flex-col select-none transition-colors duration-300">
+
+      <!-- Inner Screen Viewport -->
+      <div id="phone-viewport" class="relative w-full h-full rounded-[38px] overflow-hidden flex flex-col bg-white">
+
+        <!-- iOS Status Bar (Dynamic theme: dark on step 1, light on others) -->
+        <div id="status-bar" class="relative z-30 flex items-center justify-between px-7 pt-3.5 pb-2 text-[13px] font-semibold tracking-tight transition-colors duration-200">
+          <span>9:41</span>
+          <!-- Subtle Dynamic Island pill -->
+          <div id="dynamic-island" class="w-24 h-6 rounded-full bg-black/90"></div>
+          <!-- Battery & Signal -->
+          <div class="flex items-center gap-1.5">
+            <svg class="w-4 h-3" viewBox="0 0 18 12" fill="currentColor">
+              <rect x="0" y="7" width="3" height="5" rx="1"/>
+              <rect x="4.5" y="5" width="3" height="7" rx="1"/>
+              <rect x="9" y="2.5" width="3" height="9.5" rx="1"/>
+              <rect x="13.5" y="0" width="3" height="12" rx="1"/>
+            </svg>
+            <div class="w-6 h-3 rounded-[4px] border border-current p-[1.5px] flex items-center">
+              <div class="w-full h-full bg-current rounded-[2px]"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Screen Container -->
+        <div id="screen-content" class="flex-1 flex flex-col overflow-hidden relative">
+          <!-- Rendered via JS -->
+        </div>
+
+        <!-- iOS Home Indicator -->
+        <div id="home-indicator-wrap" class="relative z-30 py-2 flex justify-center">
+          <div id="home-indicator" class="w-32 h-1 rounded-full bg-[#1E1E1E]/25"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Caption below phone matching the overview slide -->
+    <p id="step-caption" class="mt-4 text-sm font-medium text-[#4A3F43] tracking-tight">
+      1 · Scan the barcode
+    </p>
+  </main>
+
+  <!-- Brand-Styled QR Code Presentation Modal -->
+  <div id="qr-modal" onclick="if(event.target === this) closeQRModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#231A1D]/60 backdrop-blur-xs p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-[#F6DCE4] overflow-hidden screen-animate">
+      <!-- Top Pink Header -->
+      <div class="bg-[#FDF2F5] px-6 py-4 border-b border-[#F6DCE4] flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-6 h-6 text-[#E57A9B]" viewBox="0 0 64 64" fill="none">
+            <g stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M32 32 C23.5 21.5, 23.5 7.5, 32 7.5 C40.5 7.5, 40.5 21.5, 32 32 Z" />
+              <path d="M32 32 C23.5 21.5, 23.5 7.5, 32 7.5 C40.5 7.5, 40.5 21.5, 32 32 Z" transform="rotate(72 32 32)" />
+              <path d="M32 32 C23.5 21.5, 23.5 7.5, 32 7.5 C40.5 7.5, 40.5 21.5, 32 32 Z" transform="rotate(144 32 32)" />
+              <path d="M32 32 C23.5 21.5, 23.5 7.5, 32 7.5 C40.5 7.5, 40.5 21.5, 32 32 Z" transform="rotate(216 32 32)" />
+              <path d="M32 32 C23.5 21.5, 23.5 7.5, 32 7.5 C40.5 7.5, 40.5 21.5, 32 32 Z" transform="rotate(288 32 32)" />
+            </g>
+          </svg>
+          <div>
+            <h2 class="text-base font-bold text-[#1E1E1E] leading-tight">Try <span class="text-[#C45B7D]">Beauty Wise</span> Live</h2>
+            <p class="text-[11px] text-[#6B5B60]">Scan with your phone camera to open the demo</p>
+          </div>
+        </div>
+        <button onclick="closeQRModal()" aria-label="Close modal" class="w-8 h-8 rounded-full bg-white hover:bg-[#F6DCE4]/60 text-[#4A3F43] flex items-center justify-center transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- QR Canvas Container -->
+      <div class="p-6 flex flex-col items-center">
+        <div class="p-4 bg-white rounded-3xl border-2 border-[#F6DCE4] shadow-sm mb-4">
+          <div id="qr-code-target" class="w-[210px] h-[210px] flex items-center justify-center"></div>
+        </div>
+
+        <!-- Warning if opened locally via file:// -->
+        <div id="local-file-tip" class="hidden w-full mb-3 px-3.5 py-2.5 rounded-2xl bg-[#FFF6F8] border border-[#F6DCE4] text-[11.5px] text-[#7A354C] leading-snug">
+          <strong>Tip for live audience:</strong> You are viewing a local file. Paste your public <strong>Netlify / Vercel / GitHub Pages</strong> URL below so phones can open it.
+        </div>
+
+        <!-- Editable Target URL Input -->
+        <div class="w-full mb-4">
+          <label for="qr-url-input" class="block text-[11px] font-semibold text-[#4A3F43] mb-1">
+            Destination URL (updates QR live)
+          </label>
+          <input
+            id="qr-url-input"
+            type="url"
+            oninput="updateQRCode(this.value)"
+            placeholder="https://beauty-wise-demo.netlify.app"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD5D8] text-xs text-[#1E1E1E] focus:outline-none focus:border-[#C45B7D] bg-[#FCFAFB]"
+          />
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="w-full grid grid-cols-2 gap-2.5">
+          <button onclick="downloadQRPng()" class="py-3 px-4 rounded-full bg-[#C45B7D] hover:bg-[#B04B6C] text-white text-xs font-semibold shadow-sm transition-all active:scale-[0.98] flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Download PNG
+          </button>
+          <button onclick="closeQRModal()" class="py-3 px-4 rounded-full bg-[#FDF2F5] hover:bg-[#F6DCE4] text-[#8E3B56] text-xs font-semibold transition-colors">
+            Back to Demo
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. PRODUCT DATABASE & PERSONALIZATION ENGINE
+    // ==========================================
+    const PRODUCTS = {
+      ceramide: {
+        id: 'ceramide',
+        name: 'Ceramide barrier cream',
+        subtitle: 'Moisturizer · 50 ml',
+        barcode: '5 012345 678905',
+        capColor: '#D66586',
+        labelAccent: '#E78FA8',
+        baseScore: 92,
+        ingredientsSummary: 'Ceramides NP/AP/EOP, Glycerin, Squalane, Shea Butter, Panthenol. 100% fragrance-free & alcohol-free.',
+        howToUse: 'Apply a pea-sized amount to clean, slightly damp skin morning and evening as the final step of your routine.',
+        retinolAdvice: 'Yes! Ceramides actually buffer irritation and support barrier recovery when paired with retinol.',
+        irritantsNote: 'Free from essential oils, denatured alcohol, parabens, and synthetic fragrance.',
+        goodToKnow: 'Patch test first if your skin is very sensitive.',
+        reasonsByProfile: {
+          drySensitive: [
+            'Ceramides repair the skin barrier',
+            'Fragrance-free and alcohol-free',
+            'Rich moisture for dry skin'
+          ],
+          oilyAcne: [
+            'Non-comedogenic ceramide complex',
+            'Fragrance-free and alcohol-free',
+            'Rich texture may feel heavy in T-zone'
+          ],
+          balanced: [
+            'Strengthens natural skin barrier',
+            'Fragrance-free and alcohol-free',
+            'Deep long-lasting hydration'
+          ]
+        }
+      },
+      hyaluronic: {
+        id: 'hyaluronic',
+        name: 'Hyaluronic hydrating serum',
+        subtitle: 'Hydrating Serum · 30 ml',
+        barcode: '5 012345 884120',
+        capColor: '#E57A9B',
+        labelAccent: '#F1A6BD',
+        baseScore: 95,
+        ingredientsSummary: 'Multi-weight Hyaluronic Acid, Vitamin B5 (Panthenol), Beta-Glucan, Glycerin. 100% fragrance-free.',
+        howToUse: 'Apply 2–3 drops onto damp skin after cleansing, then seal in with a moisturizer.',
+        retinolAdvice: 'Pairs effortlessly with retinol—apply before or after retinol to keep skin plump and hydrated.',
+        irritantsNote: 'Zero alcohol, essential oils, or fragrance; suitable even for post-procedure sensitive skin.',
+        goodToKnow: 'Always apply to slightly damp skin for optimal water-binding.',
+        reasonsByProfile: {
+          drySensitive: [
+            'Multi-weight hyaluronic acid deeply quenches dryness',
+            'Soothing Vitamin B5 calms sensitive skin',
+            '100% fragrance-free and alcohol-free'
+          ],
+          oilyAcne: [
+            'Weightless water-gel hydration with zero oil',
+            'Non-comedogenic and won’t clog pores',
+            'Balances dehydrated oily skin'
+          ],
+          balanced: [
+            'Instant plumping hydration',
+            'Fragrance-free and fast-absorbing',
+            'Layers smoothly under sunscreen or makeup'
+          ]
+        }
+      },
+      niacinamide: {
+        id: 'niacinamide',
+        name: 'Niacinamide calming gel',
+        subtitle: 'Soothing Gel Cream · 50 ml',
+        barcode: '5 012345 339014',
+        capColor: '#B55272',
+        labelAccent: '#D97897',
+        baseScore: 89,
+        ingredientsSummary: '5% Niacinamide, Centella Asiatica (Cica), Zinc PCA, Allantoin. Oil-free & fragrance-free.',
+        howToUse: 'Smooth a thin layer over face morning and night after serums.',
+        retinolAdvice: 'Excellent companion to retinol—5% niacinamide strengthens the barrier and visibly reduces redness.',
+        irritantsNote: 'Formulated at a gentle 5% concentration without fragrance or drying alcohols.',
+        goodToKnow: 'Ideal if you experience redness, blemishes, or shine.',
+        reasonsByProfile: {
+          drySensitive: [
+            'Gentle 5% niacinamide + Cica calms visible redness',
+            'Fragrance-free and alcohol-free',
+            'Layer with a richer cream if skin feels very dry'
+          ],
+          oilyAcne: [
+            'Balances excess oil and minimizes pore appearance',
+            'Oil-free, breathable gel texture',
+            'Calms redness from breakouts'
+          ],
+          balanced: [
+            'Evens skin tone and boosts clarity',
+            'Lightweight, refreshing gel texture',
+            'Supports healthy skin barrier'
+          ]
+        }
+      }
+    };
+
+    // ==========================================
+    // 2. APPLICATION STATE
+    // ==========================================
+    const state = {
+      step: 1, // 0 = Brochure, 1 = Scan, 2 = Register, 3 = Welcome, 4 = Skin, 5 = Chat, 6 = Product Sheet
+      productId: 'ceramide',
+      scanStatus: 'scanning', // 'scanning' | 'detected'
+      user: {
+        firstName: '',
+        lastName: '',
+        dob: '',
+        email: '',
+        acceptedTerms: true
+      },
+      skinTypes: ['Dry', 'Sensitive'],
+      concerns: ['Dryness', 'Sensitivity'],
+      chatMessages: [],
+      isTyping: false
+    };
+
+    // Initialize default chat messages matching the mockup
+    function initDefaultChat() {
+      const analysis = getMatchAnalysis();
+      state.chatMessages = [
+        {
+          sender: 'user',
+          text: 'Is this good for me?'
+        },
+        {
+          sender: 'ai',
+          text: analysis.chatSummary
+        }
+      ];
+    }
+
+    // Compute dynamic score, badge label, and tailored explanation based on selected skin profile & product
+    function getMatchAnalysis() {
+      const product = PRODUCTS[state.productId];
+      const types = state.skinTypes.length ? state.skinTypes : ['Balanced'];
+      const isDryOrSensitive = types.includes('Dry') || types.includes('Sensitive');
+      const isOilyOrCombo = types.includes('Oily') || types.includes('Combination');
+
+      let score = product.baseScore;
+      let profileKey = 'balanced';
+
+      if (product.id === 'ceramide') {
+        if (isDryOrSensitive && !types.includes('Oily')) {
+          score = 92;
+          profileKey = 'drySensitive';
+        } else if (types.includes('Oily') && !types.includes('Dry')) {
+          score = 74;
+          profileKey = 'oilyAcne';
+        } else {
+          score = 88;
+          profileKey = 'balanced';
+        }
+      } else if (product.id === 'hyaluronic') {
+        score = isDryOrSensitive ? 96 : 93;
+        profileKey = isDryOrSensitive ? 'drySensitive' : (isOilyOrCombo ? 'oilyAcne' : 'balanced');
+      } else if (product.id === 'niacinamide') {
+        if (isOilyOrCombo || state.concerns.includes('Acne') || state.concerns.includes('Redness')) {
+          score = 94;
+          profileKey = 'oilyAcne';
+        } else if (isDryOrSensitive) {
+          score = 86;
+          profileKey = 'drySensitive';
+        } else {
+          score = 90;
+          profileKey = 'balanced';
+        }
+      }
+
+      const label = score >= 85 ? 'Great match' : (score >= 70 ? 'Good match' : 'Moderate match');
+      const formattedTypes = types.map((t, idx) => idx === 0 ? t : t.toLowerCase()).join(', ');
+      const subtitle = `For ${formattedTypes.toLowerCase()} skin`;
+
+      let chatSummary = '';
+      if (product.id === 'ceramide') {
+        if (profileKey === 'drySensitive') {
+          chatSummary = `Yes! For your ${formattedTypes.toLowerCase()} skin it's a great match: rich, fragrance-free, with ceramides that repair the barrier.`;
+        } else if (profileKey === 'oilyAcne') {
+          chatSummary = `It's gentle and non-comedogenic, though quite rich for ${formattedTypes.toLowerCase()} skin—best used at night or on dry patches.`;
+        } else {
+          chatSummary = `Yes! For your ${formattedTypes.toLowerCase()} skin it's a great daily moisturizer—fragrance-free with barrier-supporting ceramides.`;
+        }
+      } else if (product.id === 'hyaluronic') {
+        chatSummary = `Yes! For ${formattedTypes.toLowerCase()} skin this is a 96% match—multi-weight hyaluronic acid and Vitamin B5 hydrate deeply without heaviness or fragrance.`;
+      } else {
+        chatSummary = `Great fit for ${formattedTypes.toLowerCase()} skin! Gentle 5% niacinamide and Centella calm redness and balance shine without fragrance.`;
+      }
+
+      return {
+        score,
+        label,
+        subtitle,
+        chatSummary,
+        reasons: product.reasonsByProfile[profileKey]
+      };
+    }
+
+    // ==========================================
+    // 3. SHARED SVG ASSETS (Exact Brand Visuals)
+    // ==========================================
+    function getFlowerLogoSVG(sizeClass = 'w-8 h-8', strokeWidth = 4) {
+      return `
+        <svg class="${sizeClass} text-[#E57A9B] shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M32 32 C23.5 21.5, 23.5 7.5, 32 7.5 C40.5 7.5, 40.5 21.5, 32 32 Z" />
+            <path d="M32 32 C23.5 21.5, 23.5 7.5, 32 7.5 C40.5 7.5, 40.5 21.5, 32 32 Z" transform="rotate(72 32 32)" />
+            <path d="M32 32 C23.5 21.5, 23.5 7.5, 32 7.5 C40.5 7.5, 40.5 21.5, 32 32 Z" transform="rotate(144 32 32)" />
+            <path d="M32 32 C23.5 21.5, 23.5 7.5, 32 7.5 C40.5 7.5, 40.5 21.5, 32 32 Z" transform="rotate(216 32 32)" />
+            <path d="M32 32 C23.5 21.5, 23.5 7.5, 32 7.5 C40.5 7.5, 40.5 21.5, 32 32 Z" transform="rotate(288 32 32)" />
+          </g>
+        </svg>
+      `;
+    }
+
+    function getBottleIllustrationSVG(product, sizeClass = 'w-28 h-36') {
+      return `
+        <svg class="${sizeClass} mx-auto drop-shadow-sm" viewBox="0 0 120 150" fill="none" aria-hidden="true">
+          <!-- Cap -->
+          <rect x="44" y="14" width="32" height="22" rx="4" fill="${product.capColor}" />
+          <!-- Neck -->
+          <rect x="49" y="36" width="22" height="7" fill="#EAE4E6" />
+          <!-- Bottle Body -->
+          <rect x="33" y="42" width="54" height="94" rx="12" fill="#FFFFFF" />
+          <!-- Subtle bottle shading -->
+          <path d="M77 42 H75 C81.6 42 87 47.4 87 54 V124 C87 130.6 81.6 136 75 136 H77 C83.6 136 87 130.6 87 124 V54 C87 47.4 83.6 42 77 42 Z" fill="#F4EFF1" />
+          <!-- Front Label -->
+          <rect x="44" y="64" width="32" height="36" rx="4" fill="#FCEEF2" />
+          <rect x="50" y="72" width="20" height="3.5" rx="1.75" fill="${product.labelAccent}" />
+          <rect x="50" y="79" width="13" height="3.5" rx="1.75" fill="${product.labelAccent}" opacity="0.7" />
+          <rect x="50" y="86" width="17" height="3.5" rx="1.75" fill="${product.labelAccent}" opacity="0.5" />
+        </svg>
+      `;
+    }
+
+    function getBarcodeSVG(code) {
+      const bars = [3, 1, 2, 1, 4, 1, 2, 3, 1, 1, 3, 2, 1, 2, 4, 1, 2, 1, 3, 2, 1, 3, 1, 2];
+      let x = 10;
+      const rects = bars.map((w, i) => {
+        const currentX = x;
+        x += w + (i % 2 === 0 ? 2 : 1.5);
+        return `<rect x="${currentX}" y="6" width="${w}" height="42" fill="#1E1E1E" />`;
+      }).join('');
+
+      return `
+        <div class="flex flex-col items-center">
+          <svg class="w-44 h-12" viewBox="0 0 135 54" fill="none">
+            ${rects}
+          </svg>
+          <span class="text-[10px] tracking-[0.22em] text-[#4A3F43] font-medium mt-0.5">${code}</span>
+        </div>
+      `;
+    }
+
+    // ==========================================
+    // 4. SCREEN RENDERERS (All 6 Screens + Brochure)
+    // ==========================================
+
+    // Screen 0: In-Store Brochure
+    function renderBrochureScreen() {
+      return `
+        <div class="flex-1 bg-[#FDF2F5] px-6 pt-3 pb-4 flex flex-col justify-between screen-animate overflow-y-auto phone-scroll">
+          <div>
+            <!-- Header Brand + Subtle QR Trigger Badge -->
+            <div class="flex items-center justify-between mb-5">
+              <div class="flex items-center gap-2.5">
+                ${getFlowerLogoSVG('w-9 h-9', 4)}
+                <span class="text-[22px] font-bold tracking-tight text-[#1E1E1E]">Beauty <span class="text-[#C45B7D]">Wise</span></span>
+              </div>
+              <button onclick="openQRModal()" title="Open Audience QR Code" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white hover:bg-[#F6DCE4]/60 border border-[#F6DCE4] text-[10.5px] font-semibold text-[#C45B7D] shadow-2xs transition-colors">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                  <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                  <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                  <path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h3"></path>
+                </svg>
+                QR
+              </button>
+            </div>
+
+            <!-- Hero Headline -->
+            <h1 class="font-display text-[36px] leading-[1.06] font-bold tracking-tight text-[#1E1E1E] mb-3">
+              Scan.<br/>
+              Understand.<br/>
+              <span class="text-[#C45B7D]">Choose.</span>
+            </h1>
+
+            <p class="text-[13.5px] leading-relaxed text-[#4A3F43] mb-5">
+              Scan the barcode on any skincare product and see if it fits your skin.
+            </p>
+
+            <!-- Visual Diagram Card -->
+            <div class="bg-white rounded-3xl p-4 shadow-sm border border-[#F6DCE4] mb-4 flex items-center justify-between gap-2">
+              <div class="border border-[#E7D8DD] rounded-2xl p-2.5 w-[54%] bg-[#FCFAFB] relative">
+                <div class="text-[11px] font-bold text-[#1E1E1E] leading-tight">Ceramide<br/>barrier cream</div>
+                <div class="text-[8.5px] text-[#7C6B70] mb-2">Moisturizer · 50 ml</div>
+                <div class="border border-dashed border-[#C45B7D] rounded-lg p-1.5 bg-white relative">
+                  ${getBarcodeSVG('5 012345 678905')}
+                  <div class="absolute left-1 right-1 top-1/2 h-[2px] bg-[#C45B7D]"></div>
+                </div>
+              </div>
+
+              <!-- Mini Phone Preview -->
+              <div class="w-[41%] border-[3px] border-[#231A1D] rounded-2xl p-2 bg-white flex flex-col items-center">
+                <div class="w-full bg-[#F9F6F7] rounded-lg py-1.5 px-1 mb-2 flex justify-center">
+                  <svg class="w-12 h-6" viewBox="0 0 80 30" fill="#1E1E1E">
+                    <rect x="4" y="2" width="3" height="26"/><rect x="10" y="2" width="1.5" height="26"/>
+                    <rect x="15" y="2" width="4" height="26"/><rect x="22" y="2" width="2" height="26"/>
+                    <rect x="28" y="2" width="3" height="26"/><rect x="34" y="2" width="1.5" height="26"/>
+                    <rect x="40" y="2" width="4" height="26"/><rect x="48" y="2" width="2" height="26"/>
+                    <rect x="54" y="2" width="3" height="26"/><rect x="61" y="2" width="2" height="26"/>
+                    <rect x="67" y="2" width="4" height="26"/>
+                  </svg>
+                </div>
+                <div class="w-full bg-[#FDF2F5] border border-[#F6DCE4] rounded-xl p-1.5 flex items-center gap-1.5">
+                  ${getFlowerLogoSVG('w-4 h-4', 4.5)}
+                  <div>
+                    <div class="text-[8px] font-bold text-[#1E1E1E] leading-tight">Beauty Wise</div>
+                    <div class="text-[7px] text-[#7C6B70]">Tap to open</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3 Mini Value Cards -->
+            <div class="grid grid-cols-3 gap-2 mb-3">
+              <div class="bg-white rounded-2xl p-2.5 border border-[#F6DCE4]">
+                <div class="flex items-center gap-1 mb-1">
+                  <span class="w-4 h-4 rounded-full bg-[#C45B7D] text-white text-[9px] font-bold flex items-center justify-center">1</span>
+                  <span class="text-[11px] font-bold text-[#1E1E1E]">Scan</span>
+                </div>
+                <p class="text-[9.5px] leading-snug text-[#6B5B60]">Point your phone at the product barcode.</p>
+              </div>
+              <div class="bg-white rounded-2xl p-2.5 border border-[#F6DCE4]">
+                <div class="flex items-center gap-1 mb-1">
+                  <span class="w-4 h-4 rounded-full bg-[#C45B7D] text-white text-[9px] font-bold flex items-center justify-center">2</span>
+                  <span class="text-[10.5px] font-bold text-[#1E1E1E]">Understand</span>
+                </div>
+                <p class="text-[9.5px] leading-snug text-[#6B5B60]">See what's inside and how it fits your skin.</p>
+              </div>
+              <div class="bg-white rounded-2xl p-2.5 border border-[#F6DCE4]">
+                <div class="flex items-center gap-1 mb-1">
+                  <span class="w-4 h-4 rounded-full bg-[#C45B7D] text-white text-[9px] font-bold flex items-center justify-center">3</span>
+                  <span class="text-[11px] font-bold text-[#1E1E1E]">Choose</span>
+                </div>
+                <p class="text-[9.5px] leading-snug text-[#6B5B60]">Pick the right product with confidence.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-1">
+            <button onclick="goToStep(1)" class="w-full py-3.5 rounded-full bg-[#C45B7D] hover:bg-[#B04B6C] text-white text-sm font-semibold shadow-sm transition-all active:scale-[0.98]">
+              Try Interactive Scanner →
+            </button>
+            <p class="text-center text-[10px] text-[#7C6B70] mt-2">Find the barcode on the product's box or label.</p>
+          </div>
+        </div>
+      `;
+    }
+
+    // Screen 1: Scan the barcode
+    function renderScanScreen() {
+      const product = PRODUCTS[state.productId];
+      const isDetected = state.scanStatus === 'detected';
+
+      return `
+        <div class="flex-1 flex flex-col bg-[#D2CBCD] relative screen-animate">
+          <!-- Dark Camera Header -->
+          <div class="bg-[#231A1D] px-5 pt-2 pb-4 flex items-center justify-between">
+            <button onclick="goToStep(0)" aria-label="View brochure" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+            <div class="px-8 py-1.5 rounded-full bg-white/12 text-white/95 text-xs font-medium tracking-wide">
+              Camera
+            </div>
+            <button onclick="goToStep(5)" title="Skip registration (Returning user)" class="text-[11px] font-medium text-[#F6DCE4] hover:underline">
+              Skip →
+            </button>
+          </div>
+
+          <!-- Camera Viewfinder Area with Subtle Shelf Silhouettes -->
+          <div class="flex-1 relative flex flex-col items-center justify-center px-6 overflow-hidden">
+            <!-- Background retail shelf silhouettes -->
+            <div class="absolute inset-x-0 bottom-0 h-52 flex items-end justify-between px-4 pointer-events-none opacity-45">
+              <div class="w-11 h-32 bg-[#BEB5B8] rounded-t-lg"></div>
+              <div class="w-14 h-20 bg-[#BEB5B8] rounded-t-lg"></div>
+              <div class="w-16 h-44 bg-[#BEB5B8] rounded-t-xl"></div>
+              <div class="w-11 h-28 bg-[#BEB5B8] rounded-t-lg"></div>
+            </div>
+
+            <!-- Scanned Product Box Card -->
+            <div onclick="triggerScan()" class="cursor-pointer relative z-10 w-[236px] bg-white rounded-3xl shadow-xl overflow-hidden transition-transform duration-200 active:scale-[0.98]">
+              <!-- Pink Top Accent Strip -->
+              <div class="h-3.5 w-full bg-[#EA86A4]"></div>
+              <div class="p-5 pb-6">
+                <h2 class="text-[19px] font-bold leading-snug text-[#1E1E1E] mb-1">
+                  ${product.name}
+                </h2>
+                <p class="text-xs text-[#7C6B70] mb-6">${product.subtitle}</p>
+
+                <!-- Barcode Scanner Reticle -->
+                <div class="relative py-3 px-2 rounded-xl bg-[#FCFAFB]">
+                  <!-- Top Left Bracket -->
+                  <span class="absolute -top-1 -left-1 w-5 h-5 border-t-[3px] border-l-[3px] border-[#C45B7D] rounded-tl-md"></span>
+                  <!-- Top Right Bracket -->
+                  <span class="absolute -top-1 -right-1 w-5 h-5 border-t-[3px] border-r-[3px] border-[#C45B7D] rounded-tr-md"></span>
+                  <!-- Bottom Left Bracket -->
+                  <span class="absolute -bottom-1 -left-1 w-5 h-5 border-b-[3px] border-l-[3px] border-[#C45B7D] rounded-bl-md"></span>
+                  <!-- Bottom Right Bracket -->
+                  <span class="absolute -bottom-1 -right-1 w-5 h-5 border-b-[3px] border-r-[3px] border-[#C45B7D] rounded-br-md"></span>
+
+                  <!-- Animated Pink Laser -->
+                  <div class="scan-laser absolute left-1 right-1 h-[3px] bg-[#D65C82] shadow-[0_0_10px_#C45B7D] rounded-full z-20"></div>
+
+                  ${getBarcodeSVG(product.barcode)}
+                </div>
+              </div>
+            </div>
+
+            <!-- Instruction / Detection Status Pill -->
+            <button onclick="triggerScan()" class="relative z-10 mt-6 px-6 py-2.5 rounded-full text-xs font-medium shadow-md transition-all ${
+              isDetected
+                ? 'bg-[#C45B7D] text-white scale-105'
+                : 'bg-[#5A4E52]/90 hover:bg-[#4A3F43] text-white'
+            }">
+              ${isDetected ? '✓ Barcode detected! Opening Beauty Wise…' : 'Point at the barcode (or tap to scan)'}
+            </button>
+          </div>
+
+          <!-- Dark Bottom Shutter Bar -->
+          <div class="bg-[#231A1D] pt-5 pb-6 flex items-center justify-center relative">
+            <button onclick="triggerScan()" aria-label="Scan barcode shutter" class="group w-[68px] h-[68px] rounded-full border-[3.5px] border-white flex items-center justify-center transition-transform active:scale-90">
+              <span class="w-[54px] h-[54px] rounded-full bg-white group-hover:bg-[#FDF2F5] transition-colors"></span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // Screen 2: Registration
+    function renderRegistrationScreen() {
+      return `
+        <div class="flex-1 bg-white px-6 pt-3 pb-4 flex flex-col justify-between screen-animate overflow-y-auto phone-scroll">
+          <div>
+            <!-- Top Logo -->
+            <div class="flex justify-center mb-3">
+              ${getFlowerLogoSVG('w-9 h-9', 4)}
+            </div>
+
+            <h1 class="text-[23px] font-bold text-center text-[#1E1E1E] tracking-tight">
+              Create your account
+            </h1>
+            <p class="text-xs text-center text-[#6B5B60] mt-1 mb-5">
+              It takes less than a minute.
+            </p>
+
+            <!-- Form Fields -->
+            <div class="space-y-3.5">
+              <div>
+                <label class="block text-[11.5px] font-semibold text-[#1E1E1E] mb-1">First name</label>
+                <input
+                  type="text"
+                  value="${state.user.firstName}"
+                  oninput="state.user.firstName = this.value"
+                  placeholder="Enter your first name"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD5D8] text-[13px] text-[#1E1E1E] placeholder-[#9D8E93] focus:outline-none focus:border-[#C45B7D] transition-colors"
+                />
+              </div>
+
+              <div>
+                <label class="block text-[11.5px] font-semibold text-[#1E1E1E] mb-1">Last name</label>
+                <input
+                  type="text"
+                  value="${state.user.lastName}"
+                  oninput="state.user.lastName = this.value"
+                  placeholder="Enter your last name"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD5D8] text-[13px] text-[#1E1E1E] placeholder-[#9D8E93] focus:outline-none focus:border-[#C45B7D] transition-colors"
+                />
+              </div>
+
+              <div>
+                <label class="block text-[11.5px] font-semibold text-[#1E1E1E] mb-1">Date of birth</label>
+                <div class="relative">
+                  <input
+                    type="text"
+                    value="${state.user.dob}"
+                    oninput="state.user.dob = this.value"
+                    placeholder="DD / MM / YYYY"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD5D8] text-[13px] text-[#1E1E1E] placeholder-[#9D8E93] focus:outline-none focus:border-[#C45B7D] transition-colors"
+                  />
+                  <svg class="w-4 h-4 text-[#7C6B70] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11.5px] font-semibold text-[#1E1E1E] mb-1">Email</label>
+                <input
+                  type="email"
+                  value="${state.user.email}"
+                  oninput="state.user.email = this.value"
+                  placeholder="Enter your email"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD5D8] text-[13px] text-[#1E1E1E] placeholder-[#9D8E93] focus:outline-none focus:border-[#C45B7D] transition-colors"
+                />
+              </div>
+
+              <!-- Quick Demo Auto-Fill Helper -->
+              <div class="flex justify-end">
+                <button type="button" onclick="fillSampleAccount()" class="text-[11px] font-medium text-[#C45B7D] hover:underline">
+                  + Auto-fill sample profile
+                </button>
+              </div>
+
+              <!-- Terms Checkbox -->
+              <label class="flex items-start gap-2.5 pt-1 cursor-pointer">
+                <input
+                  type="checkbox"
+                  ${state.user.acceptedTerms ? 'checked' : ''}
+                  onchange="state.user.acceptedTerms = this.checked"
+                  class="mt-0.5 w-4 h-4 rounded border-[#D0C3C7] accent-[#C45B7D]"
+                />
+                <span class="text-[11.5px] leading-snug text-[#4A3F43]">
+                  I accept the <span class="text-[#C45B7D] font-medium">Terms & Conditions</span> and the <span class="text-[#C45B7D] font-medium">Privacy Policy</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Bottom CTA -->
+          <div class="pt-4">
+            <button onclick="goToStep(3)" class="w-full py-3.5 rounded-full bg-[#C45B7D] hover:bg-[#B04B6C] text-white text-[14px] font-semibold shadow-sm transition-all active:scale-[0.98]">
+              Create account
+            </button>
+            <p class="text-center text-[11.5px] text-[#6B5B60] mt-3">
+              Already have an account? <button onclick="goToStep(5)" class="font-semibold text-[#1E1E1E] hover:text-[#C45B7D]">Log in</button>
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    // Screen 3: Get started / Welcome
+    function renderWelcomeScreen() {
+      const greetingName = state.user.firstName.trim() ? `Welcome, ${state.user.firstName.trim()}!` : 'Welcome!';
+
+      return `
+        <div class="flex-1 bg-white px-7 pt-4 pb-5 flex flex-col justify-between items-center text-center screen-animate">
+          <!-- Top Status Badge -->
+          <div class="mt-2">
+            <span class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#F6DCE4] text-[#8E3B56] text-xs font-medium">
+              <span class="w-4 h-4 rounded-full bg-[#C45B7D] text-white flex items-center justify-center text-[10px]">✓</span>
+              Account created
+            </span>
+          </div>
+
+          <!-- Center Flower Emblem & Brand -->
+          <div class="flex flex-col items-center my-auto">
+            <div class="mb-7 transform transition-transform hover:scale-105 duration-300">
+              ${getFlowerLogoSVG('w-36 h-36', 3.4)}
+            </div>
+
+            <div class="text-[28px] font-bold tracking-tight text-[#1E1E1E] mb-4">
+              Beauty <span class="text-[#C45B7D]">Wise</span>
+            </div>
+
+            <h1 class="text-[19px] font-semibold text-[#1E1E1E] mb-2">
+              ${greetingName}
+            </h1>
+
+            <p class="text-[13.5px] leading-relaxed text-[#6B5B60] max-w-[240px]">
+              Scan any skincare product.<br/>
+              Get advice that fits your skin.
+            </p>
+          </div>
+
+          <!-- Bottom Primary Action -->
+          <div class="w-full">
+            <button onclick="goToStep(4)" class="w-full py-3.5 rounded-full bg-[#C45B7D] hover:bg-[#B04B6C] text-white text-[14px] font-semibold shadow-sm transition-all active:scale-[0.98]">
+              Get started
+            </button>
+            <p class="text-[11px] text-[#7C6B70] mt-2.5">
+              Next: tell us about your skin
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    // Screen 4: Your skin profile selector
+    function renderSkinProfileScreen() {
+      const skinOptions = ['Dry', 'Oily', 'Combination', 'Normal', 'Sensitive'];
+      const concernOptions = ['Dryness', 'Redness', 'Acne', 'Dark spots', 'Sensitivity'];
+
+      return `
+        <div class="flex-1 bg-white px-6 pt-2 pb-5 flex flex-col justify-between screen-animate overflow-y-auto phone-scroll">
+          <div>
+            <!-- Back Button & Progress Bar -->
+            <div class="flex items-center gap-3 mb-6">
+              <button onclick="goToStep(3)" aria-label="Back" class="w-8 h-8 rounded-full hover:bg-[#F9F6F7] flex items-center justify-center text-[#1E1E1E]">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+              </button>
+              <div class="flex-1 h-1.5 bg-[#F2E9EC] rounded-full overflow-hidden mr-6">
+                <div class="w-1/2 h-full bg-[#C45B7D] rounded-full"></div>
+              </div>
+            </div>
+
+            <h1 class="text-[23px] font-bold text-[#1E1E1E] tracking-tight mb-1">
+              Tell us about your skin
+            </h1>
+            <p class="text-xs text-[#6B5B60] mb-6">
+              We'll match products to you.
+            </p>
+
+            <!-- Skin Type Pills -->
+            <div class="mb-6">
+              <h2 class="text-xs font-bold text-[#1E1E1E] mb-3">Skin type</h2>
+              <div class="flex flex-wrap gap-2.5">
+                ${skinOptions.map(type => {
+                  const selected = state.skinTypes.includes(type);
+                  return `
+                    <button
+                      type="button"
+                      onclick="toggleSkinType('${type}')"
+                      class="px-5 py-2.5 rounded-full text-[13px] font-medium transition-all active:scale-95 ${
+                        selected
+                          ? 'bg-[#C45B7D] text-white shadow-sm'
+                          : 'bg-white text-[#1E1E1E] border border-[#DDD3D6] hover:border-[#C45B7D]'
+                      }">
+                      ${type}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Main Concerns Pills -->
+            <div>
+              <h2 class="text-xs font-bold text-[#1E1E1E] mb-3">Main concerns</h2>
+              <div class="flex flex-wrap gap-2.5">
+                ${concernOptions.map(concern => {
+                  const selected = state.concerns.includes(concern);
+                  return `
+                    <button
+                      type="button"
+                      onclick="toggleConcern('${concern}')"
+                      class="px-5 py-2.5 rounded-full text-[13px] font-medium transition-all active:scale-95 ${
+                        selected
+                          ? 'bg-[#C45B7D] text-white shadow-sm'
+                          : 'bg-white text-[#1E1E1E] border border-[#DDD3D6] hover:border-[#C45B7D]'
+                      }">
+                      ${concern}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Continue CTA -->
+          <div class="pt-4">
+            <p class="text-center text-[11px] text-[#7C6B70] mb-3">
+              You can change this anytime.
+            </p>
+            <button onclick="completeSkinSetup()" class="w-full py-3.5 rounded-full bg-[#C45B7D] hover:bg-[#B04B6C] text-white text-[14px] font-semibold shadow-sm transition-all active:scale-[0.98]">
+              Continue
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // Screen 5: AI Advisor Bottom Sheet Chat
+    function renderChatScreen() {
+      const product = PRODUCTS[state.productId];
+      const quickPrompts = [
+        'Any irritating ingredients?',
+        'Can I use it with retinol?',
+        'How should I apply it?'
+      ];
+
+      return `
+        <div class="flex-1 bg-[#D6D0D2] flex flex-col justify-between relative screen-animate overflow-hidden">
+          <!-- Top Product Backdrop Area -->
+          <div class="pt-3 pb-4 flex flex-col items-center justify-center relative">
+            ${getBottleIllustrationSVG(product, 'w-24 h-32')}
+          </div>
+
+          <!-- White Rounded Bottom Sheet -->
+          <div class="flex-1 bg-white rounded-t-[32px] shadow-sheet px-5 pt-3 pb-3 flex flex-col justify-between overflow-hidden">
+            <!-- Top Sheet Handle & Header -->
+            <div>
+              <div class="w-9 h-1 rounded-full bg-[#E2D8DB] mx-auto mb-3"></div>
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                  ${getFlowerLogoSVG('w-7 h-7', 4.2)}
+                  <span class="text-[16px] font-bold text-[#1E1E1E]">Beauty <span class="text-[#C45B7D]">Wise</span></span>
+                </div>
+                <button onclick="goToStep(1)" aria-label="Close chat" class="w-8 h-8 rounded-full hover:bg-[#F9F6F7] flex items-center justify-center text-[#4A3F43]">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Scrollable Chat Messages Area -->
+            <div id="chat-messages-container" class="flex-1 overflow-y-auto phone-scroll pr-0.5 space-y-3 pb-2">
+              <p class="text-[13px] font-medium text-[#1E1E1E]">Hi! I found it:</p>
+
+              <!-- Scanned Product Card -->
+              <div onclick="goToStep(6)" class="cursor-pointer flex items-center gap-3.5 p-3 rounded-2xl border border-[#DFD5D8] hover:border-[#C45B7D] bg-white transition-colors">
+                <div class="w-10 h-10 rounded-xl bg-[#FDF2F5] flex items-center justify-center shrink-0">
+                  <!-- Droplet Icon -->
+                  <svg class="w-5 h-6 text-[#1E1E1E]" viewBox="0 0 24 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2.5C12 2.5 4 11.5 4 17.5C4 21.9 7.6 25.5 12 25.5C16.4 25.5 20 21.9 20 17.5C20 11.5 12 2.5 12 2.5Z"/>
+                  </svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[13.5px] font-bold text-[#1E1E1E] truncate">${product.name}</div>
+                  <div class="text-[11.5px] text-[#6B5B60]">${product.subtitle}</div>
+                </div>
+              </div>
+
+              <!-- Dynamic Conversation Bubbles -->
+              ${state.chatMessages.map(msg => {
+                if (msg.sender === 'user') {
+                  return `
+                    <div class="flex justify-end">
+                      <div class="px-4 py-2.5 rounded-full bg-[#F6DCE4] text-[#4A2532] text-[12.5px] font-medium max-w-[85%]">
+                        ${escapeHTML(msg.text)}
+                      </div>
+                    </div>
+                  `;
+                } else {
+                  return `
+                    <div class="text-[13px] leading-[1.48] text-[#1E1E1E] pr-1">
+                      ${escapeHTML(msg.text)}
+                    </div>
+                  `;
+                }
+              }).join('')}
+
+              ${state.isTyping ? `
+                <div class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-[#FDF2F5]">
+                  <span class="typing-dot w-1.5 h-1.5 rounded-full bg-[#C45B7D]"></span>
+                  <span class="typing-dot w-1.5 h-1.5 rounded-full bg-[#C45B7D]"></span>
+                  <span class="typing-dot w-1.5 h-1.5 rounded-full bg-[#C45B7D]"></span>
+                </div>
+              ` : ''}
+
+              <!-- Quick Question Chips for Effortless Live Demos -->
+              <div class="pt-1 flex flex-wrap gap-1.5">
+                ${quickPrompts.map(q => `
+                  <button
+                    type="button"
+                    onclick="sendChatMessage('${q.replace(/'/g, "\\'")}')"
+                    class="px-2.5 py-1 rounded-full bg-[#FDF2F5] hover:bg-[#F6DCE4] text-[#9E4260] text-[11px] font-medium transition-colors">
+                    + ${q}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Bottom Actions: View Product Sheet + Ask Input -->
+            <div class="pt-2 space-y-2.5 bg-white">
+              <button onclick="goToStep(6)" class="w-full py-3 rounded-full bg-[#C45B7D] hover:bg-[#B04B6C] text-white text-[13.5px] font-semibold shadow-sm transition-all active:scale-[0.98]">
+                View product sheet
+              </button>
+
+              <form onsubmit="handleChatSubmit(event)" class="flex items-center gap-2 pl-4 pr-1.5 py-1.5 rounded-full border border-[#DFD5D8] focus-within:border-[#C45B7D] bg-white">
+                <input
+                  id="chat-input"
+                  type="text"
+                  placeholder="Ask about this product"
+                  autocomplete="off"
+                  class="flex-1 text-[12.5px] text-[#1E1E1E] placeholder-[#8E7F84] bg-transparent focus:outline-none"
+                />
+                <button type="submit" aria-label="Send message" class="w-8 h-8 rounded-full bg-[#C45B7D] hover:bg-[#B04B6C] text-white flex items-center justify-center shrink-0 transition-transform active:scale-90">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="19" x2="12" y2="5"></line>
+                    <polyline points="5 12 12 5 19 12"></polyline>
+                  </svg>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Screen 6: Detailed Product Sheet
+    function renderProductSheetScreen() {
+      const product = PRODUCTS[state.productId];
+      const analysis = getMatchAnalysis();
+
+      // Calculate SVG circular progress ring stroke-dashoffset
+      const radius = 21;
+      const circumference = 2 * Math.PI * radius;
+      const offset = circumference - (analysis.score / 100) * circumference;
+
+      return `
+        <div class="flex-1 bg-white flex flex-col justify-between screen-animate overflow-hidden">
+          <!-- Top Product Showcase Header -->
+          <div class="bg-[#F3EFF0] pt-2 pb-5 px-5 relative">
+            <button onclick="goToStep(5)" aria-label="Back to chat" class="w-9 h-9 rounded-full bg-white hover:bg-[#FDF2F5] shadow-xs flex items-center justify-center text-[#1E1E1E] transition-colors">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+
+            <div class="-mt-3">
+              ${getBottleIllustrationSVG(product, 'w-28 h-36')}
+            </div>
+          </div>
+
+          <!-- Product Details Body -->
+          <div class="flex-1 px-6 pt-5 pb-4 flex flex-col justify-between overflow-y-auto phone-scroll">
+            <div>
+              <h1 class="text-[22px] font-bold text-[#1E1E1E] tracking-tight leading-snug">
+                ${product.name}
+              </h1>
+              <p class="text-xs text-[#6B5B60] mt-0.5 mb-4">
+                ${product.subtitle}
+              </p>
+
+              <!-- Match Score Card -->
+              <div class="bg-[#F8E4EC] rounded-2xl p-3.5 flex items-center gap-3.5 mb-5">
+                <div class="relative w-13 h-13 flex items-center justify-center shrink-0">
+                  <svg class="w-13 h-13 -rotate-90" viewBox="0 0 52 52">
+                    <circle cx="26" cy="26" r="${radius}" stroke="#E6C3D0" stroke-width="4" fill="none" />
+                    <circle
+                      cx="26"
+                      cy="26"
+                      r="${radius}"
+                      stroke="#C45B7D"
+                      stroke-width="4"
+                      stroke-linecap="round"
+                      stroke-dasharray="${circumference}"
+                      stroke-dashoffset="${offset}"
+                      fill="none"
+                    />
+                  </svg>
+                  <span class="absolute text-[13.5px] font-bold text-[#1E1E1E]">${analysis.score}</span>
+                </div>
+
+                <div>
+                  <div class="text-[15px] font-bold text-[#1E1E1E] leading-tight">${analysis.label}</div>
+                  <div class="text-xs text-[#5E4D53] mt-0.5">${analysis.subtitle}</div>
+                </div>
+              </div>
+
+              <!-- Why it fits you -->
+              <div class="mb-5">
+                <h2 class="text-[13.5px] font-bold text-[#1E1E1E] mb-3">Why it fits you</h2>
+                <ul class="space-y-2.5">
+                  ${analysis.reasons.map(reason => `
+                    <li class="flex items-center gap-2.5 text-[12.5px] text-[#2C2427]">
+                      <span class="w-4 h-4 rounded-full bg-[#C45B7D] text-white flex items-center justify-center shrink-0 text-[9.5px] font-bold">✓</span>
+                      <span>${reason}</span>
+                    </li>
+                  `).join('')}
+                </ul>
+              </div>
+
+              <!-- Good to know -->
+              <div>
+                <h2 class="text-[13.5px] font-bold text-[#1E1E1E] mb-1">Good to know</h2>
+                <p class="text-[12.5px] text-[#5E4D53] leading-relaxed">
+                  ${product.goodToKnow}
+                </p>
+              </div>
+            </div>
+
+            <!-- Bottom Action -->
+            <div class="pt-4">
+              <button onclick="openChatWithPrompt()" class="w-full py-3.5 rounded-full bg-[#C45B7D] hover:bg-[#B04B6C] text-white text-[14px] font-semibold shadow-sm transition-all active:scale-[0.98]">
+                Ask Beauty Wise
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==========================================
+    // 5. INTERACTION HANDLERS & NAVIGATION
+    // ==========================================
+
+    const STEP_CAPTIONS = {
+      0: 'In store · Brochure',
+      1: '1 · Scan the barcode',
+      2: '2 · Registration',
+      3: '3 · Get started',
+      4: '4 · Your skin',
+      5: '5 · Chat',
+      6: '6 · Product sheet'
+    };
+
+    function renderApp() {
+      const viewport = document.getElementById('phone-viewport');
+      const statusBar = document.getElementById('status-bar');
+      const homeIndicatorWrap = document.getElementById('home-indicator-wrap');
+      const homeIndicator = document.getElementById('home-indicator');
+      const screenContent = document.getElementById('screen-content');
+      const caption = document.getElementById('step-caption');
+
+      // Update theme of status bar & home indicator per screen
+      if (state.step === 1) {
+        viewport.style.backgroundColor = '#231A1D';
+        statusBar.className = 'relative z-30 flex items-center justify-between px-7 pt-3.5 pb-2 text-[13px] font-semibold tracking-tight bg-[#231A1D] text-white';
+        homeIndicatorWrap.className = 'relative z-30 py-2 flex justify-center bg-[#231A1D]';
+        homeIndicator.className = 'w-32 h-1 rounded-full bg-white/40';
+      } else if (state.step === 0) {
+        viewport.style.backgroundColor = '#FDF2F5';
+        statusBar.className = 'relative z-30 flex items-center justify-between px-7 pt-3.5 pb-2 text-[13px] font-semibold tracking-tight bg-[#FDF2F5] text-[#1E1E1E]';
+        homeIndicatorWrap.className = 'relative z-30 py-2 flex justify-center bg-[#FDF2F5]';
+        homeIndicator.className = 'w-32 h-1 rounded-full bg-[#1E1E1E]/25';
+      } else if (state.step === 5) {
+        viewport.style.backgroundColor = '#D6D0D2';
+        statusBar.className = 'relative z-30 flex items-center justify-between px-7 pt-3.5 pb-2 text-[13px] font-semibold tracking-tight bg-[#D6D0D2] text-[#1E1E1E]';
+        homeIndicatorWrap.className = 'relative z-30 py-2 flex justify-center bg-white';
+        homeIndicator.className = 'w-32 h-1 rounded-full bg-[#1E1E1E]/25';
+      } else if (state.step === 6) {
+        viewport.style.backgroundColor = '#F3EFF0';
+        statusBar.className = 'relative z-30 flex items-center justify-between px-7 pt-3.5 pb-2 text-[13px] font-semibold tracking-tight bg-[#F3EFF0] text-[#1E1E1E]';
+        homeIndicatorWrap.className = 'relative z-30 py-2 flex justify-center bg-white';
+        homeIndicator.className = 'w-32 h-1 rounded-full bg-[#1E1E1E]/25';
+      } else {
+        viewport.style.backgroundColor = '#FFFFFF';
+        statusBar.className = 'relative z-30 flex items-center justify-between px-7 pt-3.5 pb-2 text-[13px] font-semibold tracking-tight bg-white text-[#1E1E1E]';
+        homeIndicatorWrap.className = 'relative z-30 py-2 flex justify-center bg-white';
+        homeIndicator.className = 'w-32 h-1 rounded-full bg-[#1E1E1E]/25';
+      }
+
+      // Render active screen HTML
+      switch (state.step) {
+        case 0: screenContent.innerHTML = renderBrochureScreen(); break;
+        case 1: screenContent.innerHTML = renderScanScreen(); break;
+        case 2: screenContent.innerHTML = renderRegistrationScreen(); break;
+        case 3: screenContent.innerHTML = renderWelcomeScreen(); break;
+        case 4: screenContent.innerHTML = renderSkinProfileScreen(); break;
+        case 5: screenContent.innerHTML = renderChatScreen(); break;
+        case 6: screenContent.innerHTML = renderProductSheetScreen(); break;
+      }
+
+      // Update caption
+      caption.textContent = STEP_CAPTIONS[state.step] || '';
+
+      // Highlight active presenter toolbar pill
+      document.querySelectorAll('.step-btn').forEach(btn => {
+        const s = Number(btn.getAttribute('data-step'));
+        if (s === state.step) {
+          btn.className = 'step-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-[#C45B7D] text-white shadow-xs transition-all';
+        } else {
+          btn.className = 'step-btn px-2.5 py-1.5 rounded-xl text-xs font-medium text-[#5E4D53] hover:bg-[#FDF2F5] hover:text-[#C45B7D] transition-all';
+        }
+      });
+
+      // Scroll chat to bottom if on step 5
+      if (state.step === 5) {
+        const chatBox = document.getElementById('chat-messages-container');
+        if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+      }
+    }
+
+    function goToStep(stepNumber) {
+      state.step = stepNumber;
+      if (stepNumber === 1) {
+        state.scanStatus = 'scanning';
+      }
+      renderApp();
+    }
+
+    function triggerScan() {
+      if (state.scanStatus === 'detected') return;
+      state.scanStatus = 'detected';
+      renderApp();
+      setTimeout(() => {
+        if (state.step === 1) {
+          goToStep(2);
+        }
+      }, 650);
+    }
+
+    function fillSampleAccount() {
+      state.user.firstName = 'Elena';
+      state.user.lastName = 'Rossi';
+      state.user.dob = '14 / 05 / 1996';
+      state.user.email = 'elena.rossi@example.com';
+      state.user.acceptedTerms = true;
+      renderApp();
+    }
+
+    function toggleSkinType(type) {
+      if (state.skinTypes.includes(type)) {
+        if (state.skinTypes.length > 1) {
+          state.skinTypes = state.skinTypes.filter(t => t !== type);
+        }
+      } else {
+        state.skinTypes.push(type);
+      }
+      renderApp();
+    }
+
+    function toggleConcern(concern) {
+      if (state.concerns.includes(concern)) {
+        state.concerns = state.concerns.filter(c => c !== concern);
+      } else {
+        state.concerns.push(concern);
+      }
+      renderApp();
+    }
+
+    function completeSkinSetup() {
+      initDefaultChat();
+      goToStep(5);
+    }
+
+    function switchProduct(productId) {
+      state.productId = productId;
+      initDefaultChat();
+      renderApp();
+    }
+
+    function openChatWithPrompt() {
+      goToStep(5);
+      setTimeout(() => {
+        const input = document.getElementById('chat-input');
+        if (input) input.focus();
+      }, 100);
+    }
+
+    function handleChatSubmit(event) {
+      event.preventDefault();
+      const input = document.getElementById('chat-input');
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      sendChatMessage(text);
+    }
+
+    function sendChatMessage(userText) {
+      state.chatMessages.push({ sender: 'user', text: userText });
+      state.isTyping = true;
+      renderApp();
+
+      setTimeout(() => {
+        state.isTyping = false;
+        const reply = generateAIResponse(userText);
+        state.chatMessages.push({ sender: 'ai', text: reply });
+        renderApp();
+      }, 520);
+    }
+
+    function generateAIResponse(question) {
+      const q = question.toLowerCase();
+      const product = PRODUCTS[state.productId];
+      const analysis = getMatchAnalysis();
+
+      if (q.includes('ingredient') || q.includes('irritat') || q.includes('fragrance') || q.includes('alcohol')) {
+        return `${product.ingredientsSummary} ${product.irritantsNote}`;
+      }
+      if (q.includes('retinol') || q.includes('layer') || q.includes('routine') || q.includes('together')) {
+        return product.retinolAdvice;
+      }
+      if (q.includes('how') || q.includes('apply') || q.includes('use') || q.includes('when')) {
+        return product.howToUse;
+      }
+      if (q.includes('good') || q.includes('fit') || q.includes('match') || q.includes('score')) {
+        return `It scores ${analysis.score}/100 (${analysis.label.toLowerCase()}) ${analysis.subtitle.toLowerCase()}. ${analysis.chatSummary}`;
+      }
+      return `For your ${analysis.subtitle.replace('For ', '')}, ${product.name} scores ${analysis.score}/100. ${product.ingredientsSummary}`;
+    }
+
+    function resetDemo() {
+      state.step = 1;
+      state.productId = 'ceramide';
+      state.scanStatus = 'scanning';
+      state.user = {
+        firstName: '',
+        lastName: '',
+        dob: '',
+        email: '',
+        acceptedTerms: true
+      };
+      state.skinTypes = ['Dry', 'Sensitive'];
+      state.concerns = ['Dryness', 'Sensitivity'];
+      document.getElementById('product-switcher').value = 'ceramide';
+      initDefaultChat();
+      renderApp();
+    }
+
+    function escapeHTML(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ==========================================
+    // 6. QR CODE MODAL & PNG EXPORT ENGINE
+    // ==========================================
+    let qrInstance = null;
+
+    function openQRModal() {
+      const modal = document.getElementById('qr-modal');
+      const input = document.getElementById('qr-url-input');
+      const localTip = document.getElementById('local-file-tip');
+
+      const currentUrl = window.location.href;
+      const isLocal = currentUrl.startsWith('file://') || currentUrl.startsWith('about:') || currentUrl.startsWith('blob:');
+
+      if (!input.value) {
+        input.value = isLocal ? 'https://beauty-wise-demo.netlify.app' : currentUrl;
+      }
+
+      if (isLocal) {
+        localTip.classList.remove('hidden');
+      } else {
+        localTip.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      updateQRCode(input.value);
+    }
+
+    function closeQRModal() {
+      const modal = document.getElementById('qr-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateQRCode(urlText) {
+      const target = document.getElementById('qr-code-target');
+      const cleanUrl = (urlText || '').trim() || 'https://beauty-wise-demo.netlify.app';
+      target.innerHTML = '';
+
+      if (typeof QRCode !== 'undefined') {
+        qrInstance = new QRCode(target, {
+          text: cleanUrl,
+          width: 204,
+          height: 204,
+          colorDark: '#231A1D',
+          colorLight: '#FFFFFF',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      }
+    }
+
+    function downloadQRPng() {
+      const target = document.getElementById('qr-code-target');
+      const sourceCanvas = target.querySelector('canvas');
+      const sourceImg = target.querySelector('img');
+
+      // Create a high-res branded presentation card canvas for PowerPoint/Slides
+      const exportCanvas = document.createElement('canvas');
+      const size = 640;
+      const padding = 64;
+      const footerHeight = 90;
+      exportCanvas.width = size;
+      exportCanvas.height = size + footerHeight;
+
+      const ctx = exportCanvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+
+      // Soft pink border frame
+      ctx.strokeStyle = '#F6DCE4';
+      ctx.lineWidth = 12;
+      ctx.strokeRect(6, 6, exportCanvas.width - 12, exportCanvas.height - 12);
+
+      const drawFooterAndSave = () => {
+        ctx.fillStyle = '#1E1E1E';
+        ctx.font = 'bold 30px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Beauty Wise — Live Interactive Demo', size / 2, size + 28);
+
+        ctx.fillStyle = '#C45B7D';
+        ctx.font = '500 20px Inter, sans-serif';
+        ctx.fillText('Scan with your phone camera', size / 2, size + 62);
+
+        const link = document.createElement('a');
+        link.download = 'beauty-wise-presentation-qr.png';
+        link.href = exportCanvas.toDataURL('image/png');
+        link.click();
+      };
+
+      const qrDrawSize = size - padding * 2;
+      if (sourceCanvas) {
+        ctx.drawImage(sourceCanvas, padding, padding, qrDrawSize, qrDrawSize);
+        drawFooterAndSave();
+      } else if (sourceImg) {
+        const tempImg = new Image();
+        tempImg.onload = () => {
+          ctx.drawImage(tempImg, padding, padding, qrDrawSize, qrDrawSize);
+          drawFooterAndSave();
+        };
+        tempImg.src = sourceImg.src;
+      }
+    }
+
+    // Close modal on Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeQRModal();
+    });
+
+    // Boot application
+    window.onload = function () {
+      initDefaultChat();
+      renderApp();
+    };
+  </script>
+</body>
+</html>
